@@ -1,0 +1,303 @@
+# bump: tokenizers-version /TOKENIZERS_VERSION="(.*)"/ https://github.com/huggingface/tokenizers.git|*
+TOKENIZERS_VERSION="0.23.3"
+
+###
+### Build control file for the tokenizers port
+###
+### PYO3 RUST EXTENSION PORT: Hugging Face's fast tokenizer library — the
+### NLP preprocessing engine behind every LLM. Cross-compiled on LoP,
+### linked on z/OS with native C libraries from the zopen oniguruma port.
+###
+### z/OS notes:
+### - Async methods (async_encode etc.) return NotImplementedError; use
+###   the sync encode/decode methods (the core tokenization engine is fully
+###   functional).
+### - The oniguruma C library is linked from the zopen port (GOFF), not
+###   cross-compiled (build-script C code compiles as ELF on LoP).
+### - The esaxx C++ library (SA-IS suffix array) is compiled natively
+###   on z/OS from the crate's bundled source.
+###
+
+export ZOPEN_PROJECT_NAME="tokenizers"
+export ZOPEN_BUILD_LINE="STABLE"
+export ZOPEN_STABLE_URL="https://github.com/huggingface/tokenizers.git"
+export ZOPEN_STABLE_TAG="v${TOKENIZERS_VERSION}"
+export ZOPEN_STABLE_DEPS="check_python coreutils oniguruma zoslib"
+export ZOPEN_DEV_URL="https://github.com/huggingface/tokenizers.git"
+export ZOPEN_DEV_DEPS="check_python coreutils oniguruma zoslib"
+export ZOPEN_CATEGORIES="development library"
+export ZOPEN_RUNTIME_DEPS="check_python"
+
+export ZOPEN_MAKE="zopen_custom_build"
+export ZOPEN_CHECK="zopen_check"
+export ZOPEN_INSTALL="zopen_install_all"
+export ZOPEN_COMP=skip
+export ZOPEN_BOOTSTRAP="skip"
+export ZOPEN_CONFIGURE="skip"
+
+export ZOPEN_PYTHON_VERSIONS="${ZOPEN_PYTHON_VERSIONS:-3.12}"
+export ZOPEN_PYTHON_3_12="${ZOPEN_PYTHON_3_12:-/usr/lpp/IBM/cyp/v3r12/pyz/bin/python3.12}"
+
+ZOS_CLANGXX="${ZOS_CLANGXX:-$(command -v clang++ 2>/dev/null || echo /home/haritha/install_test/usr/lpp/IBM/oelcpp/v3r0/bin/clang++)}"
+ZOS_CLANG="${ZOS_CLANG:-$(command -v clang 2>/dev/null || echo /home/haritha/install_test/usr/lpp/IBM/oelcpp/v3r0/bin/clang)}"
+TOK_PYTHON_LIB="${TOK_PYTHON_LIB:-/usr/lpp/IBM/cyp/v3r12/pyz/lib}"
+
+if [ -z "${ZOPEN_LOP_LIB}" ]; then
+  if [ -f "${MYDIR}/zopen-lop-lib" ]; then
+    ZOPEN_LOP_LIB="${MYDIR}/zopen-lop-lib"
+  else
+    printError "zopen-lop-lib not found (set ZOPEN_LOP_LIB)"
+    return 4
+  fi
+fi
+. "${ZOPEN_LOP_LIB}"
+
+ZOPEN_LOP_SUPPORT_DIR="${ZOPEN_LOP_SUPPORT_DIR:-$(dirname "${ZOPEN_LOP_LIB}")/lop-support}"
+
+zopen_get_version() {
+  echo "${TOKENIZERS_VERSION}"
+}
+
+zopen_init() {
+  # ensure pyproject.toml exists so zopen-build sees a valid Python project
+  if [ ! -f "pyproject.toml" ]; then
+    cat > pyproject.toml << 'PYEOF'
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tokenizers"
+version = "0.23.3"
+description = "Fast State-of-the-Art Tokenizers optimized for Research and Production"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+py-modules = []
+PYEOF
+    chtag -tc ISO8859-1 pyproject.toml 2>/dev/null
+  fi
+  if [ -f "tokenizers.abi3.so" ] && [ -f "lib/libtokenizers_all.a" ]; then
+    echo "[INFO] Pre-built tokenizers already present"
+    return 0
+  fi
+
+  lop_check || return 4
+
+  TOK_PORT_DIR=$(cd .. && pwd)
+  echo "[INFO] Packaging tokenizers sources for LoP..."
+  SRC_TARBALL="/tmp/tokenizers_src_$$.tar"
+  GTAR="/home/haritha/zopen_23may/zopen/usr/local/altbin/tar"
+  [ -x "${GTAR}" ] || GTAR="$(command -v gtar 2>/dev/null || command -v tar 2>/dev/null || echo /bin/tar)"
+  "${GTAR}" cf "${SRC_TARBALL}" --exclude=.git --exclude=target --exclude=node_modules . || {
+    printError "failed to create source tarball"; return 4
+  }
+
+  ${LOP_SSH} "${LOP_HOST}" "rm -rf ${LOP_WORK_DIR} && mkdir -p ${LOP_WORK_DIR}" || return 4
+  lop_put_file "${SRC_TARBALL}" "${LOP_WORK_DIR}/src.tar" || { rm -f "${SRC_TARBALL}"; return 4; }
+  rm -f "${SRC_TARBALL}"
+
+  echo "[INFO] Building tokenizers on LoP..."
+  if ! lop_tokenizers_build; then
+    printError "tokenizers build on LoP failed"
+    lop_cleanup
+    return 4
+  fi
+
+  mkdir -p lib
+  NOBJS=$(lop_rust_retrieve "lib/libtokenizers_all.a") || {
+    printError "object retrieval failed"
+    lop_cleanup
+    return 4
+  }
+  echo "[INFO] ${NOBJS} GOFF objects archived"
+
+  # get the python bindings codegen objects (separate from the rlib objects)
+  if lop_get_file "${LOP_WORK_DIR}/pyobjects.tar.gz" pyobjects.tar.gz 2>/dev/null; then
+    lop_gunzip pyobjects.tar.gz
+    "${GTAR}" xf pyobjects.tar
+    rm -f pyobjects.tar.gz pyobjects.tar
+    ar rcs libtokenizers_py.a tokenizers.tokenizers.*.rcgu.o tokenizers.d*.rcgu.o 2>/dev/null
+    rm -f tokenizers.tokenizers.*.rcgu.o tokenizers.d*.rcgu.o
+  fi
+  lop_cleanup force
+
+  # compile esaxx natively on z/OS (crate's bundled C++ source)
+  echo "[INFO] Compiling esaxx (SA-IS) natively on z/OS..."
+  for f in esaxx.cpp esa.hxx sais.hxx; do
+    if [ ! -f "$f" ]; then
+      TOK_PD=$(cd .. && pwd)
+      cp "${TOK_PD}/patches/esaxx/$f" . 2>/dev/null || { printError "cannot find $f in patches/esaxx"; return 4; }
+    fi
+    chtag -tc ISO8859-1 "$f" 2>/dev/null
+  done
+  "${ZOS_CLANGXX}" -std=c++11 -mzos-target=zosv2r5 -march=z13 -fzos-le-char-mode=ascii \
+    -I. -c esaxx.cpp -o esaxx.o || return 4
+
+  # link the extension on z/OS
+  echo "[INFO] Linking tokenizers.abi3.so on z/OS..."
+  cp "${TOK_PYTHON_LIB}/libpython3.12.x" ./libpython3.12.x
+  chtag -r ./libpython3.12.x 2>/dev/null
+
+  cat > zopen_pyext_anchor.c <<'ANEOF'
+#ifdef __cplusplus
+extern "C" {
+#endif
+#include <stdint.h>
+extern void PyInit_tokenizers(void);
+void zopen_pyext_anchor_fn(void) { PyInit_tokenizers(); }
+#ifdef __cplusplus
+}
+#endif
+ANEOF
+  chtag -tc ISO8859-1 zopen_pyext_anchor.c 2>/dev/null
+  "${ZOS_CLANG}" -mzos-target=zosv2r5 -march=z13 -fzos-le-char-mode=ascii \
+    -c zopen_pyext_anchor.c -o zopen_pyext_anchor.o || return 4
+
+  # oniguruma from the zopen port (GOFF, not cross-compiled ELF)
+  ONIG_LIB="${ONIGURAMA_HOME}/lib/libonig.a"
+
+  "${ZOS_CLANGXX}" -mzos-target=zosv2r5 -march=z13 -fzos-le-char-mode=ascii \
+    -shared -o tokenizers.abi3.so zopen_pyext_anchor.o libtokenizers_py.a \
+    lib/libtokenizers_all.a esaxx.o "${ONIG_LIB}" ./libpython3.12.x \
+    -L"${ZOSLIB_HOME}/lib" -lzoslib \
+    "${ZOPEN_LOP_SUPPORT_DIR}/zos_shims.o" || {
+    printError "failed to link tokenizers.abi3.so"
+    return 4
+  }
+  rm -f ./libpython3.12.x zopen_pyext_anchor.c zopen_pyext_anchor.o
+  ls -lh tokenizers.abi3.so
+  return 0
+}
+
+lop_tokenizers_build() {
+  ${LOP_SSH} "${LOP_HOST}" \
+    WORK_DIR="${LOP_WORK_DIR}" \
+    RUSTC_BIN="${LOP_RUSTC}" \
+    CARGO_BIN="${LOP_CARGO}" \
+    CARGO_HOME_BIN="${LOP_CARGO_HOME_BIN}" \
+    RUST_TARGET_TRIPLE="${RUST_TARGET}" \
+    LLVM_AR_BIN="${LOP_LLVM_AR}" \
+    LLC_BIN="${LOP_LLC}" \
+    bash <<'LOP_TOK_EOF'
+set -e
+cd "$WORK_DIR"
+mkdir -p src && tar xf src.tar -C src
+cd src/bindings/python 2>/dev/null || cd src
+
+export PATH="$CARGO_HOME_BIN:$PATH"
+export RUSTC="$RUSTC_BIN"
+export PYO3_CONFIG_FILE="$WORK_DIR/pyo3-zos-config-abi3.txt"
+cat > "$PYO3_CONFIG_FILE" <<'PYCFG'
+implementation=CPython
+version=3.10
+abi3=true
+shared=true
+lib_name=python3.10
+lib_dir=/usr/lpp/IBM/cyp/v3r12/pyz/lib
+suppress_build_script_link_lines=true
+PYCFG
+export PYO3_NO_PYTHON=1
+
+echo "[LoP] cargo build --release tokenizers-python"
+"$CARGO_BIN" build --release --target "$RUST_TARGET_TRIPLE" --lib --ignore-rust-version > /dev/null 2>&1 || true
+
+D=target/$RUST_TARGET_TRIPLE/release/deps
+ls $D/tokenizers.tokenizers.*.rcgu.o >/dev/null 2>&1 || { echo "[LoP] ERROR: python bindings objects missing"; exit 1; }
+
+# package python bindings codegen objects separately
+(cd "${D}" && tar czf "${WORK_DIR}/pyobjects.tar.gz" tokenizers.tokenizers.*.rcgu.o tokenizers.d*.rcgu.o 2>/dev/null) || true
+
+SYSROOT=$("$RUSTC_BIN" --print sysroot)
+mkdir -p "$WORK_DIR/objflat"
+i=0
+for lib in "$D"/*.rlib "$WORK_DIR/src/target/$RUST_TARGET_TRIPLE/release/deps"/*.rlib; do
+  d="$WORK_DIR/x$i"; mkdir -p "$d"
+  (cd "$d" && "$LLVM_AR_BIN" x "$lib" 2>/dev/null || true)
+  i=$((i+1))
+done
+for lib in "$SYSROOT"/lib/rustlib/$RUST_TARGET_TRIPLE/lib/*.rlib; do
+  case "$lib" in *.old) continue;; esac
+  d="$WORK_DIR/x$i"; mkdir -p "$d"
+  (cd "$d" && "$LLVM_AR_BIN" x "$lib" 2>/dev/null || true)
+  i=$((i+1))
+done
+for tok_d in "$WORK_DIR"/x*; do
+  [ -d "$tok_d" ] || continue
+  for f in "$tok_d"/*.o; do
+    [ -f "$f" ] || continue
+    m=$(xxd -p -l 2 "$f" 2>/dev/null || echo xx)
+    if [ "$m" = "4243" ]; then
+      "$LLC_BIN" -mtriple=$RUST_TARGET_TRIPLE -filetype=obj -o "$WORK_DIR/objflat/$(basename $tok_d)_$(basename $f)" "$f"
+    elif [ "$m" = "03f0" ]; then
+      cp "$f" "$WORK_DIR/objflat/$(basename $tok_d)_$(basename $f)"
+    fi
+  done
+done
+rm -rf "$WORK_DIR"/x*
+N=$(ls "$WORK_DIR"/objflat/*.o | wc -l)
+echo "[LoP] collected $N GOFF objects"
+tar czf "$WORK_DIR/objects.tar.gz" --owner=0 --group=0 --numeric-owner -C "$WORK_DIR/objflat" .
+echo "[LoP] LOP_TOKENIZERS_BUILD_DONE"
+LOP_TOK_EOF
+}
+
+zopen_check() {
+  TOK_PORT_DIR=$(cd .. && pwd)
+  # run with the SYSTEM Python (the venv triggers a pyo3 TLS crash)
+  (cd "${TOK_PORT_DIR}/tokenizers" && LIBPATH=".:${TOK_PYTHON_LIB}:${ZOSLIB_HOME}/lib:${ONIGURAMA_HOME}/lib" ${ZOPEN_PYTHON_3_12:-/usr/lpp/IBM/cyp/v3r12/pyz/bin/python3.12} "${TOK_PORT_DIR}/patches/smoke_test.py") || return 1
+  return 0
+}
+
+zopen_check_results() {
+  dir="$1"
+  pfx="$2"
+  chk="$1/$2_check.log"
+  passed=$(grep -c "SMOKE_TOTAL=1 ok" "${chk}" 2>/dev/null); passed=${passed:-0}
+  runs=$(grep -c "SMOKE_TOTAL=" "${chk}" 2>/dev/null); runs=${runs:-0}
+  interpreters=$(grep -c "Running tests with Python" "${chk}" 2>/dev/null); interpreters=${interpreters:-0}
+  failures=$((runs - passed))
+  [ "${runs}" -lt "${interpreters}" ] && failures=$((failures + interpreters - runs))
+  echo "actualFailures:${failures}"
+  echo "totalTests:${runs}"
+  echo "expectedFailures:0"
+  echo "expectedTotalTests:1"
+}
+
+zopen_append_to_env() {
+  cat <<END
+if [ ! -z "\$ZOPEN_IN_ZOPEN_BUILD" ]; then
+  export ZOPEN_EXTRA_CFLAGS="\${ZOPEN_CFLAGS} -I\${PWD}/include"
+fi
+END
+}
+
+
+zopen_custom_build() {
+  # z/OS port: custom build - assemble the wheel from the linked .so
+  # the Python script is a separate file to avoid buildenv tag/heredoc issues
+  rm -rf dist; mkdir -p dist
+
+  TOK_PORT_DIR=$(cd .. && pwd)
+  TOK_SCRIPT="${TOK_PORT_DIR}/patches/wheel_builder.py"
+
+  python "${TOK_SCRIPT}" tokenizers.abi3.so bindings/python/src/tokenizers dist "tokenizers-${TOKENIZERS_VERSION}" "cp312" || {
+    printError "wheel assembly failed"
+    return 1
+  }
+  return 0
+}
+
+zopen_install_all() {
+  mkdir -p "${ZOPEN_INSTALL_DIR}/lib/python/tokenizers" "${ZOPEN_INSTALL_DIR}/bin"
+  cp tokenizers.abi3.so "${ZOPEN_INSTALL_DIR}/lib/python/tokenizers/"
+  chmod 755 "${ZOPEN_INSTALL_DIR}/lib/python/tokenizers/tokenizers.abi3.so"
+  # write a simple wrapper script
+  cat > "${ZOPEN_INSTALL_DIR}/bin/tokenizers-env.sh" <<ENVEOF
+# source to use tokenizers on z/OS
+export TOK_HOME="\$(dirname \$(dirname \$(readlink -f \$0))"
+export LIBPATH="\${TOK_HOME}/lib/python/tokenizers:/usr/lpp/IBM/cyp/v3r12/pyz/lib:\${ZOSLIB_HOME}/lib:\${ONIGURAMA_HOME}/lib:\${LIBPATH}"
+export PYTHONPATH="\${TOK_HOME}/lib/python:\${PYTHONPATH}"
+ENVEOF
+  return 0
+}

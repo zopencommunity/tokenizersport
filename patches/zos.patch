@@ -1,0 +1,400 @@
+diff --git a/bindings/python/Cargo.lock b/bindings/python/Cargo.lock
+index 6bdeecc..9d77845 100644
+--- a/bindings/python/Cargo.lock
++++ b/bindings/python/Cargo.lock
+@@ -372,32 +372,12 @@ version = "1.0.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
+ 
+-[[package]]
+-name = "futures-channel"
+-version = "0.3.34"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4"
+-dependencies = [
+- "futures-core",
+-]
+-
+ [[package]]
+ name = "futures-core"
+ version = "0.3.34"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+ 
+-[[package]]
+-name = "futures-macro"
+-version = "0.3.34"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.4",
+-]
+-
+ [[package]]
+ name = "futures-task"
+ version = "0.3.34"
+@@ -411,7 +391,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+ dependencies = [
+  "futures-core",
+- "futures-macro",
+  "futures-task",
+  "pin-project-lite",
+  "slab",
+@@ -420,8 +399,6 @@ dependencies = [
+ [[package]]
+ name = "getrandom"
+ version = "0.3.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
+ dependencies = [
+  "cfg-if",
+  "libc",
+@@ -432,8 +409,6 @@ dependencies = [
+ [[package]]
+ name = "getrandom"
+ version = "0.4.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
+ dependencies = [
+  "cfg-if",
+  "libc",
+@@ -535,9 +510,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "libc"
+-version = "0.2.189"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
++version = "0.2.191"
+ 
+ [[package]]
+ name = "linux-raw-sys"
+@@ -589,17 +562,6 @@ version = "0.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
+ 
+-[[package]]
+-name = "mio"
+-version = "1.2.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4b18443e9c262bfe8fa82f51666e2642c53393f7e5c27b3e1aeab922cff5b9d8"
+-dependencies = [
+- "libc",
+- "wasi",
+- "windows-sys",
+-]
+-
+ [[package]]
+ name = "monostate"
+ version = "0.1.18"
+@@ -799,8 +761,6 @@ dependencies = [
+ [[package]]
+ name = "pyo3"
+ version = "0.29.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4688ddedf473e32662b9b067670129a8afb8c18e351482c70d62ba4a88171e8b"
+ dependencies = [
+  "libc",
+  "once_cell",
+@@ -810,25 +770,9 @@ dependencies = [
+  "pyo3-macros",
+ ]
+ 
+-[[package]]
+-name = "pyo3-async-runtimes"
+-version = "0.29.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b3ef68daa7316a3fac65e5e18b2203f010346de1c1c53456811a2624673ab046"
+-dependencies = [
+- "futures-channel",
+- "futures-util",
+- "once_cell",
+- "pin-project-lite",
+- "pyo3",
+- "tokio",
+-]
+-
+ [[package]]
+ name = "pyo3-build-config"
+ version = "0.29.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f41027e41b4bd03f6e60f9f417fe24a6341a6bb744edd62b6f709f2a52ea30e9"
+ dependencies = [
+  "target-lexicon",
+ ]
+@@ -836,8 +780,6 @@ dependencies = [
+ [[package]]
+ name = "pyo3-ffi"
+ version = "0.29.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e591a95526fead067432c3b3a33fc74770b87b1e04e73671090d9c2055a2b327"
+ dependencies = [
+  "libc",
+  "pyo3-build-config",
+@@ -846,8 +788,6 @@ dependencies = [
+ [[package]]
+ name = "pyo3-macros"
+ version = "0.29.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "73225868fc1cd84eef2c3c230ddb91273bf1de46aeb8a4248da76d32a0924a1c"
+ dependencies = [
+  "proc-macro2",
+  "pyo3-macros-backend",
+@@ -858,8 +798,6 @@ dependencies = [
+ [[package]]
+ name = "pyo3-macros-backend"
+ version = "0.29.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "571575aa3749fa6216757dd47d2a3e7ef360f329a40f0666a9fbd14889024952"
+ dependencies = [
+  "heck",
+  "proc-macro2",
+@@ -1063,16 +1001,6 @@ version = "2.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+ 
+-[[package]]
+-name = "signal-hook-registry"
+-version = "1.4.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
+-dependencies = [
+- "errno",
+- "libc",
+-]
+-
+ [[package]]
+ name = "slab"
+ version = "0.4.12"
+@@ -1134,8 +1062,6 @@ dependencies = [
+ [[package]]
+ name = "target-lexicon"
+ version = "0.13.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
+ 
+ [[package]]
+ name = "tempfile"
+@@ -1214,7 +1140,6 @@ dependencies = [
+  "numpy",
+  "once_cell",
+  "pyo3",
+- "pyo3-async-runtimes",
+  "pyo3-build-config",
+  "pyo3-ffi",
+  "rayon",
+@@ -1222,32 +1147,6 @@ dependencies = [
+  "serde_json",
+  "tempfile",
+  "tokenizers",
+- "tokio",
+-]
+-
+-[[package]]
+-name = "tokio"
+-version = "1.53.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "202caea871b69668250d242070849eb495be178ed697a3e98aebce5bc81a0bed"
+-dependencies = [
+- "libc",
+- "mio",
+- "pin-project-lite",
+- "signal-hook-registry",
+- "tokio-macros",
+- "windows-sys",
+-]
+-
+-[[package]]
+-name = "tokio-macros"
+-version = "2.7.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.4",
+ ]
+ 
+ [[package]]
+@@ -1301,12 +1200,6 @@ version = "0.9.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+ 
+-[[package]]
+-name = "wasi"
+-version = "0.11.1+wasi-snapshot-preview1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+-
+ [[package]]
+ name = "wasip2"
+ version = "1.0.4+wasi-0.2.12"
+@@ -1417,3 +1310,7 @@ name = "zmij"
+ version = "1.0.23"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
++
++[[patch.unused]]
++name = "getrandom"
++version = "0.2.17"
+diff --git a/bindings/python/Cargo.toml b/bindings/python/Cargo.toml
+index 99aee33..86297d3 100644
+--- a/bindings/python/Cargo.toml
++++ b/bindings/python/Cargo.toml
+@@ -15,8 +15,7 @@ serde_json = "1.0"
+ libc = "0.2"
+ env_logger = "0.11"
+ pyo3 = { version = "=0.29", default-features = false, features = ["py-clone", "experimental-inspect"] }
+-pyo3-async-runtimes = { version = "0.29", features = ["tokio-runtime"] }
+-tokio = { version = "1.47.1", features = ["rt", "rt-multi-thread", "macros", "signal"] }
++
+ once_cell = "1.19.0"
+ numpy = "0.29"
+ ndarray = "0.16"
+@@ -39,3 +38,16 @@ default = ["ext-module", "abi3", "parity-aware-bpe"]
+ ext-module = ["pyo3/extension-module"]
+ abi3 = ["pyo3/abi3", "pyo3/abi3-py310"]
+ parity-aware-bpe = ["tokenizers/parity-aware-bpe"]
++
++# z/OS cross-compilation overrides
++[patch.crates-io]
++pyo3 = { path = "/home/Harithamma-D/rust_overlays/pyo3-zos" }
++pyo3-build-config = { path = "/home/Harithamma-D/rust_overlays/pyo3-zos/pyo3-build-config" }
++pyo3-ffi = { path = "/home/Harithamma-D/rust_overlays/pyo3-zos/pyo3-ffi" }
++pyo3-macros = { path = "/home/Harithamma-D/rust_overlays/pyo3-zos/pyo3-macros" }
++pyo3-macros-backend = { path = "/home/Harithamma-D/rust_overlays/pyo3-zos/pyo3-macros-backend" }
++target-lexicon = { path = "/home/Harithamma-D/rust_overlays/target-lexicon-zos" }
++libc = { path = "/home/Harithamma-D/rust_overlays/libc-zos" }
++getrandom = { path = "/home/Harithamma-D/rust_overlays/getrandom-zos" }
++getrandom3 = { package = "getrandom", path = "/home/Harithamma-D/rust_overlays/getrandom3-zos" }
++getrandom4 = { package = "getrandom", path = "/home/Harithamma-D/rust_overlays/getrandom4-zos" }
+diff --git a/bindings/python/src/lib.rs b/bindings/python/src/lib.rs
+index b670e95..b34a802 100644
+--- a/bindings/python/src/lib.rs
++++ b/bindings/python/src/lib.rs
+@@ -7,11 +7,13 @@ extern crate tokenizers as tk;
+ 
+ use once_cell::sync::Lazy;
+ use std::sync::Arc;
++#[cfg(not(target_os = "zos"))]
+ use tokio::runtime::Runtime;
+ 
+ // We create a global runtime that will be initialized once when first needed
+ // This ensures we always have a runtime available for tokio::task::spawn_blocking
+-static TOKIO_RUNTIME: Lazy<Arc<Runtime>> = Lazy::new(|| {
++#[cfg(not(target_os = "zos"))]
++pub(crate) static TOKIO_RUNTIME: Lazy<Arc<Runtime>> = Lazy::new(|| {
+     let rt = tokio::runtime::Builder::new_multi_thread()
+         .enable_all()
+         .build()
+diff --git a/bindings/python/src/tokenizer.rs b/bindings/python/src/tokenizer.rs
+index 765a212..4f1f02e 100644
+--- a/bindings/python/src/tokenizer.rs
++++ b/bindings/python/src/tokenizer.rs
+@@ -1254,24 +1254,7 @@ impl PyTokenizer {
+         is_pretokenized: bool,
+         add_special_tokens: bool,
+     ) -> PyResult<Bound<'py, PyAny>> {
+-        // Extract and fully own the inputs before leaving the GIL/thread
+-        let input = Self::build_single_owned_encode_input(sequence, pair, is_pretokenized)?;
+-
+-        let tokenizer = self.read_inner()?.clone();
+-        let rt = crate::TOKIO_RUNTIME.clone();
+-
+-        let fut = py.detach(|| async move {
+-            rt.spawn_blocking(move || {
+-                tokenizer
+-                    .encode(input, add_special_tokens)
+-                    .map(PyEncoding::from)
+-            })
+-            .await
+-            .unwrap()
+-            .map_err(|e| exceptions::PyException::new_err(e.to_string()))
+-        });
+-
+-        pyo3_async_runtimes::tokio::future_into_py(py, fut)
++        Err(pyo3::exceptions::PyNotImplementedError::new_err("async not available on z/OS"))
+     }
+ 
+     /// Encode the given batch of inputs. This method accept both raw text sequences
+@@ -1377,24 +1360,7 @@ impl PyTokenizer {
+         is_pretokenized: bool,
+         add_special_tokens: bool,
+     ) -> PyResult<Bound<'py, PyAny>> {
+-        // Fully own the inputs before leaving the GIL/thread
+-        let owned_items = Self::build_owned_encode_inputs(&input, is_pretokenized)?;
+-
+-        let tokenizer = self.read_inner()?.clone();
+-        let rt = crate::TOKIO_RUNTIME.clone();
+-
+-        let fut = py.detach(|| async move {
+-            rt.spawn_blocking(move || {
+-                tokenizer
+-                    .encode_batch_char_offsets(owned_items, add_special_tokens)
+-                    .map(|encs| encs.into_iter().map(PyEncoding::from).collect::<Vec<_>>())
+-            })
+-            .await
+-            .unwrap()
+-            .map_err(|e| exceptions::PyException::new_err(e.to_string()))
+-        });
+-
+-        pyo3_async_runtimes::tokio::future_into_py(py, fut)
++        Err(pyo3::exceptions::PyNotImplementedError::new_err("async not available on z/OS"))
+     }
+ 
+     /// Encode the given batch of inputs. This method is faster than `encode_batch`
+@@ -1499,28 +1465,7 @@ impl PyTokenizer {
+         is_pretokenized: bool,
+         add_special_tokens: bool,
+     ) -> PyResult<Bound<'py, PyAny>> {
+-        let owned_items = Self::build_owned_encode_inputs(&input, is_pretokenized)?;
+-
+-        let tokenizer = self.read_inner()?.clone();
+-        let rt = crate::TOKIO_RUNTIME.clone();
+-        let fut = py.detach(|| async move {
+-            let result = rt
+-                .spawn_blocking(move || {
+-                    tokenizer
+-                        .encode_batch_fast(owned_items, add_special_tokens)
+-                        .map(|encs| encs.into_iter().map(PyEncoding::from).collect::<Vec<_>>())
+-                })
+-                .await
+-                .unwrap();
+-
+-            // Convert to a Python object directly rather than going through ToPyResult
+-            match result {
+-                Ok(encodings) => Python::attach(|py| encodings.into_py_any(py)),
+-                Err(e) => Err(exceptions::PyException::new_err(e.to_string())),
+-            }
+-        });
+-
+-        pyo3_async_runtimes::tokio::future_into_py(py, fut)
++        Err(pyo3::exceptions::PyNotImplementedError::new_err("async not available on z/OS"))
+     }
+ 
+     /// Decode the given list of ids back to a string
+@@ -1598,20 +1543,7 @@ impl PyTokenizer {
+         sequences: Vec<Vec<u32>>,
+         skip_special_tokens: bool,
+     ) -> PyResult<Bound<'py, PyAny>> {
+-        let tokenizer = self.read_inner()?.clone();
+-        let rt = crate::TOKIO_RUNTIME.clone();
+-
+-        let fut = py.detach(|| async move {
+-            rt.spawn_blocking(move || {
+-                let slices = sequences.iter().map(|v| &v[..]).collect::<Vec<&[u32]>>();
+-                tokenizer.decode_batch(&slices, skip_special_tokens)
+-            })
+-            .await
+-            .unwrap()
+-            .map_err(|e| exceptions::PyException::new_err(e.to_string()))
+-        });
+-
+-        pyo3_async_runtimes::tokio::future_into_py(py, fut)
++        Err(pyo3::exceptions::PyNotImplementedError::new_err("async not available on z/OS"))
+     }
+ 
+     /// Convert the given token to its corresponding id if it exists
