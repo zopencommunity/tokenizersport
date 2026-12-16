@@ -1,5 +1,5 @@
 # bump: tokenizers-version /TOKENIZERS_VERSION="(.*)"/ https://github.com/huggingface/tokenizers.git|*
-TOKENIZERS_VERSION="0.23.3"
+TOKENIZERS_VERSION="1.0.0"
 
 ###
 ### Build control file for the tokenizers port
